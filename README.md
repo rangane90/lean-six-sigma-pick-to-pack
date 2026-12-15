@@ -2,6 +2,8 @@
 
 [Open the live demo](https://rangane90.github.io/rangane90/lean/) · [See the full portfolio](https://github.com/rangane90)
 
+> **New: published warehouse data.** [Explore the linked order-picking case](https://rangane90.github.io/rangane90/lean/warehouse-case/) or read the [method and results](real_data/README-case.md). Compare modeled routes, then [open the same wave in Workforce Planning](https://rangane90.github.io/rangane90/workforce/warehouse-case/?wave=39770). The original pick-to-pack case below uses fictional data.
+
 **Decision:** Which warehouse change is worth piloting to reduce late handoffs, and what would justify a wider rollout?
 
 **Recommendation:** Test a dedicated pack-ready staging lane on comparable shifts before changing the layout. Staging queue is the largest investigation lead in the synthetic baseline (565 of 985 late lines). Assuming 15 fewer minutes on staged late lines, the model moves the late rate from **24.23% to 18.99%** (−5.24 percentage points). These are modeled outcomes on fictional data, not verified employer results or a causal estimate.
