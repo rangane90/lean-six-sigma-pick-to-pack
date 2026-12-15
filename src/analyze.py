@@ -99,17 +99,22 @@ def compute(rows, assumptions):
               for (site, date, shift, volume), group in sorted(grouped.items())]
     scenarios = [dict(scenario="baseline", target_reason="", minutes_saved=0, setup_cost_eur=0,
                       **baseline, change_pp=0 if baseline["eligible"] else None)]
+    seen = {"baseline"}
     for case in assumptions:
+        name, reason = case["scenario"].strip(), case["target_reason"].strip()
         reduction, cost = int(case["minutes_saved"]), float(case["setup_cost_eur"])
-        if reduction < 0 or cost < 0:
-            raise ValueError("Scenario cost and reduction must be nonnegative")
+        if not name or name in seen or not reason:
+            raise ValueError("Scenario IDs must be unique and nonempty; provide a target reason")
+        seen.add(name)
+        if reduction < 0 or not math.isfinite(cost) or cost < 0:
+            raise ValueError("Scenario cost and reduction must be finite and nonnegative")
         # Never change membership, shifts, volume mix or exclusions; only alter waits.
         adjusted = [dict(r, wait_minutes=max(0, r["wait_minutes"]-reduction))
-                    if r["late"] and r["primary_reason"] == case["target_reason"] else r for r in rows]
+                    if r["late"] and r["primary_reason"] == reason else r for r in rows]
         result = metrics(adjusted)
         pp = (round(100*(result["late"]-baseline["late"])/baseline["eligible"], 2)
               if baseline["eligible"] else None)
-        scenarios.append(dict(scenario=case["scenario"], target_reason=case["target_reason"],
+        scenarios.append(dict(scenario=name, target_reason=reason,
                               minutes_saved=reduction, setup_cost_eur=cost, **result, change_pp=pp))
     exclusion = Counter(r["exclusion_reason"] for r in rows if r["exclusion_reason"])
     return dict(baseline=baseline, scenarios=scenarios, pareto=ranked, shifts=shifts,
@@ -200,16 +205,21 @@ def shift_svg(result):
 
 def make_report(result):
     b = result["baseline"]
+    overview = (f'{b["late"]:,} of {b["eligible"]:,} eligible lines were late ({b["late_pct"]}%); '
+                f'{b["excluded"]} of {b["order_lines"]:,} total lines were excluded. '
+                f'Median wait was {b["median_min"]} minutes and P90 was {b["p90_min"]} minutes.'
+                if b["eligible"] else f'No eligible lines; {b["excluded"]:,} of {b["order_lines"]:,} total lines '
+                'were excluded. Late rate, median, and P90 are not applicable.')
     lines = ["# Pick-to-pack case report","",
              "Fictional Rheinwerk Industrial | SITE-A | 4–8 January 2027 (Europe/Berlin)","",
-             f'{b["late"]:,} of {b["eligible"]:,} eligible lines were late ({b["late_pct"]}%); '
-             f'{b["excluded"]} of {b["order_lines"]:,} total lines were excluded. '
-             f'Median wait was {b["median_min"]} minutes and P90 was {b["p90_min"]} minutes.',"",
+             overview,"",
              "## Sensitivity: paired simulation","",
              "| Scenario | Minutes saved on targeted late lines | Late lines | Late rate | Change (pp) | Setup cost (EUR) |",
              "|---|---:|---:|---:|---:|---:|"]
     for row in result["scenarios"]:
-        lines.append(f'| {row["scenario"]} | {row["minutes_saved"]} | {row["late"]} | {row["late_pct"]}% | {row["change_pp"]} | {row["setup_cost_eur"]:,.0f} |')
+        pct = f'{row["late_pct"]}%' if row["late_pct"] is not None else "N/A"
+        change = row["change_pp"] if row["change_pp"] is not None else "N/A"
+        lines.append(f'| {row["scenario"]} | {row["minutes_saved"]} | {row["late"]} | {pct} | {change} | {row["setup_cost_eur"]:,.0f} |')
     lines += ["", "All scenarios retain the same order lines, sites, shifts and volumes. Setup cost is an assumption, "
               "not a quote; no savings or causal effect was measured. Do not compare setup cost with avoided late lines "
               "as ROI without a longer validated horizon.",
@@ -239,10 +249,10 @@ def run(input_dir, out):
     write_csv(out / "shift_breakdown.csv", result["shifts"], ["site", "shift_date", "shift", "volume_class",
                   "order_lines", "eligible", "excluded", "late", "late_pct", "median_min", "p90_min"])
     write_csv(out / "scenario_summary.csv", result["scenarios"])
-    (out / "metrics.json").write_text(json.dumps(result, indent=2)+"\n", encoding="utf-8")
-    (out / "case-report.md").write_text(make_report(result), encoding="utf-8")
-    (out / "dmaic-dashboard.svg").write_text(report_svg(result), encoding="utf-8")
-    (out / "shift-run-chart.svg").write_text(shift_svg(result), encoding="utf-8")
+    (out / "metrics.json").write_text(json.dumps(result, indent=2, allow_nan=False)+"\n", encoding="utf-8", newline="\n")
+    (out / "case-report.md").write_text(make_report(result), encoding="utf-8", newline="\n")
+    (out / "dmaic-dashboard.svg").write_text(report_svg(result), encoding="utf-8", newline="\n")
+    (out / "shift-run-chart.svg").write_text(shift_svg(result), encoding="utf-8", newline="\n")
     return result
 
 

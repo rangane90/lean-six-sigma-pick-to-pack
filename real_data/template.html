@@ -33,7 +33,10 @@ function plot(r){
 function select(id,update=false){
  const r=byId.get(id);
  if(!r){$("#status").textContent="Wave not in this explorer. Enter a listed ID or choose another example.";return}
- $("#wave").value=id;$("#pair").href="https://rangane90.github.io/rangane90/workforce/warehouse-case/?wave="+encodeURIComponent(id);
+ $("#wave").value=id;
+ const paired=d.pairedWaves.includes(id);
+ const pair=$("#pair");pair.href="https://rangane90.github.io/rangane90/workforce/warehouse-case/"+(paired?"?wave="+encodeURIComponent(id):"");
+ pair.textContent=paired?"Open the same wave in Workforce Planning":"Browse Workforce Planning examples";
  $("#status").textContent="Wave "+id+(r.points.length<2?": too few mapped stops for comparison.":r.kept?": benchmark retained.":": proposed modeled route is shorter.")+(r.mapped<r.planned?" Mapped subset only.":"");
  const pairs=[["Planned units",fmt(r.planned)],["Mapped units",fmt(r.mapped)],["Mapped stops",fmt(r.points.length)],["Benchmark distance",r.points.length>=2?fmt(r.base)+" coordinate units":"Not compared"],["Proposed distance",r.points.length>=2?fmt(r.proposed)+" coordinate units":"Not compared"]];
  $("#details").replaceChildren(...pairs.map(([label,value])=>{const box=element("div","");box.append(element("dt",label),element("dd",value));return box}));plot(r);

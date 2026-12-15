@@ -27,6 +27,6 @@ python3 -m unittest discover -s real_data -v
 python3 real_data/analyze.py path/to/waves.json /tmp/lean-case.html --ids path/to/demo_waves.json
 ```
 
-Omit `--ids` for a deterministic 100-wave illustration sample; either way summary KPIs use every wave in the snapshot. Open the generated HTML directly or serve it over HTTP. It has no network dependencies for analysis or rendering; external links open the companion cases and data source.
+Omit `--ids` for a deterministic 100-wave local illustration sample; either way summary KPIs use every wave in the snapshot. Use the shared published shortlist for reciprocal deep links. Local sample links open the companion’s collection instead of pointing to an unavailable wave. Open the generated HTML directly or serve it over HTTP. It has no network dependencies for analysis or rendering; external links open the companion cases and data source.
 
 Source: Rodrigo Furlan de Assis, **Order Picking Dataset from a Warehouse of a Footwear Manufacturing Company**, Mendeley Data v1 (2024), [DOI 10.17632/pf2w725pw3.1](https://data.mendeley.com/datasets/pf2w725pw3/1), CC BY 4.0. Portions of the data were anonymized or randomized by the authors. The aggregation and route model are changes introduced by this portfolio case.

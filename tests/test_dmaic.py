@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from src.analyze import compute, measure, metrics, run
+from src.analyze import compute, make_report, measure, metrics, run
 from src.fixtures import COUNTS, generate
 
 
@@ -94,3 +94,23 @@ def test_cli_runs_outside_repo(tmp_path):
                             check=True, capture_output=True, text=True)
     assert '"late": 985' in result.stdout
     assert (tmp_path / "report/dmaic-dashboard.svg").is_file()
+
+
+def test_empty_measurement_report_uses_not_applicable():
+    report=make_report(compute([],[]))
+    assert "No eligible lines" in report
+    assert "| N/A | N/A |" in report
+    assert "None" not in report
+
+
+@pytest.mark.parametrize("bad_cost", ["NaN", "Infinity", "-Infinity"])
+def test_nonfinite_scenario_cost_rejected(bad_cost):
+    case=dict(scenario="proposed",target_reason="Queue",minutes_saved="15",setup_cost_eur=bad_cost)
+    with pytest.raises(ValueError,match="finite"):
+        compute([], [case])
+
+
+def test_duplicate_scenario_rejected():
+    case=dict(scenario="proposed",target_reason="Queue",minutes_saved="15",setup_cost_eur="350")
+    with pytest.raises(ValueError,match="unique"):
+        compute([], [case,case])
